@@ -1832,11 +1832,15 @@ export class TasksCardBase extends HTMLElement {
       if (!_t.dragging) { _t.dragging = true; tile.classList.remove("armed"); this._startTileTouchDrag(tile, colIdx, tt.clientX, tt.clientY); }
       this._moveTileTouchDrag(tt.clientX, tt.clientY);
     }, { passive: false });
-    const _tEnd = () => {
+    const _tEnd = (e) => {
       this._clearTileLp();
+      // Stop the browser's synthesized click after touchend; otherwise the
+      // click handler toggles a second time (iOS: tile flashes done, then undone).
+      if (e.type === "touchend" && e.cancelable) e.preventDefault();
+      const cancelled = e.type === "touchcancel";
       if (_t && _t.dragging) this._finishTileDrag(colIdx);
-      else if (_t && _t.armed) { tile.classList.remove("armed"); this._openTaskDetailSheet(task, colIdx); }
-      else if (_t) this._toggleTask(task.id, task.completed, colIdx);
+      else if (_t && _t.armed) { tile.classList.remove("armed"); if (!cancelled) this._openTaskDetailSheet(task, colIdx); }
+      else if (_t && !cancelled) this._toggleTask(task.id, task.completed, colIdx);
       _t = null;
     };
     tile.addEventListener("touchend", _tEnd);
